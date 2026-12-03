@@ -81,47 +81,33 @@
     return LANGUAGES.find((item) => item.code === lang) || null;
   }
 
-  function getPrimaryLocale() {
-    const languages = window.navigator && window.navigator.languages;
+  // null means unsupported; an empty string means the original Chinese page.
+  function mapLocaleToLanguageCode(locale) {
+    const parts = String(locale || '').trim().toLowerCase().replace(/_/g, '-').split('-');
+    const base = parts[0];
 
-    if (languages && languages.length) {
-      return languages[0] || '';
+    if (base === 'zh') {
+      // Explicit script takes precedence over the regional convention.
+      if (parts[1] === 'hant') return 'zh-TW';
+      if (parts[1] === 'hans') return '';
+      return ['tw', 'hk', 'mo'].includes(parts[1]) ? 'zh-TW' : '';
     }
 
-    return (window.navigator && window.navigator.language) || '';
+    return base && isSupportedLanguage(base) ? base : null;
   }
 
-  function isChineseLocale(locale) {
-    if (!locale) return false;
+  function getPreferredLanguageCode() {
+    const navigator = window.navigator;
+    const locales = navigator.languages && navigator.languages.length
+      ? navigator.languages
+      : [navigator.language];
 
-    const normalized = locale.toLowerCase();
-    return normalized === 'zh' || normalized.startsWith('zh-');
-  }
+    for (const locale of locales) {
+      const code = mapLocaleToLanguageCode(locale);
+      if (code !== null) return code;
+    }
 
-  function mapLocaleToLanguageCode(locale) {
-    if (!locale) return '';
-
-    const normalized = locale.toLowerCase();
-
-    if (isChineseLocale(normalized)) return '';
-
-    if (normalized.startsWith('en')) return 'en';
-    if (normalized.startsWith('ja')) return 'ja';
-    if (normalized.startsWith('ko')) return 'ko';
-    if (normalized.startsWith('fr')) return 'fr';
-    if (normalized.startsWith('de')) return 'de';
-    if (normalized.startsWith('es')) return 'es';
-    if (normalized.startsWith('ru')) return 'ru';
-
-    return '';
-  }
-
-  function getPreferredLanguageCode(locale) {
-    if (!locale) return null;
-
-    if (isChineseLocale(locale)) return '';
-
-    return mapLocaleToLanguageCode(locale) || null;
+    return null;
   }
 
   function hasDismissedLanguagePrompt() {
@@ -717,9 +703,82 @@
     return /(?:^|;\s*)googtrans=\/[^/]+\/(?!zh-CN(?:;|$))[^;]+/.test(document.cookie || '');
   }
 
-  function shouldShowLanguagePrompt() {
-    const locale = getPrimaryLocale();
-    const targetLang = getPreferredLanguageCode(locale);
+  const LANGUAGE_PROMPT_COPY = {
+    "": {
+      title: "切换回简体中文？",
+      subtitle: "以原文阅读此网站。",
+      remember: "记住我的选择",
+      confirm: "切换回简体中文",
+      cancel: "取消",
+      provider: "原文语言：简体中文",
+    },
+    "en": {
+      title: "Switch to English?",
+      subtitle: "This website can be translated into your preferred language.",
+      remember: "Remember my choice",
+      confirm: "Switch to English",
+      cancel: "Cancel",
+      provider: "Translation by Google",
+    },
+    "ja": {
+      title: "日本語で表示しますか？",
+      subtitle: "ブラウザーの優先言語に合わせて、このサイトを日本語に翻訳できます。",
+      remember: "選択を記憶する",
+      confirm: "日本語に切り替える",
+      cancel: "キャンセル",
+      provider: "翻訳：Google",
+    },
+    "zh-TW": {
+      title: "切換至繁體中文？",
+      subtitle: "您可以依照瀏覽器的偏好語言翻譯此網站。",
+      remember: "記住我的選擇",
+      confirm: "切換至繁體中文",
+      cancel: "取消",
+      provider: "翻譯由 Google 提供",
+    },
+    "ko": {
+      title: "한국어로 전환할까요?",
+      subtitle: "브라우저의 기본 언어로 이 웹사이트를 번역할 수 있습니다.",
+      remember: "선택 기억하기",
+      confirm: "한국어로 전환",
+      cancel: "취소",
+      provider: "Google 번역 제공",
+    },
+    "fr": {
+      title: "Passer au français ?",
+      subtitle: "Ce site peut être traduit dans votre langue préférée.",
+      remember: "Mémoriser mon choix",
+      confirm: "Passer au français",
+      cancel: "Annuler",
+      provider: "Traduction par Google",
+    },
+    "de": {
+      title: "Zu Deutsch wechseln?",
+      subtitle: "Diese Website kann in Ihre bevorzugte Sprache übersetzt werden.",
+      remember: "Auswahl merken",
+      confirm: "Zu Deutsch wechseln",
+      cancel: "Abbrechen",
+      provider: "Übersetzung von Google",
+    },
+    "es": {
+      title: "¿Cambiar a español?",
+      subtitle: "Este sitio puede traducirse a tu idioma preferido.",
+      remember: "Recordar mi elección",
+      confirm: "Cambiar a español",
+      cancel: "Cancelar",
+      provider: "Traducción de Google",
+    },
+    "ru": {
+      title: "Переключиться на русский?",
+      subtitle: "Этот сайт можно перевести на предпочитаемый вами язык.",
+      remember: "Запомнить мой выбор",
+      confirm: "Переключиться на русский",
+      cancel: "Отмена",
+      provider: "Перевод Google",
+    },
+  };
+
+  function shouldShowLanguagePrompt(targetLang) {
     const currentLang = getSavedLanguage() || '';
 
     if (!document.body) return false;
@@ -742,10 +801,10 @@
     }, 220);
   }
 
-  function createLanguagePrompt(targetLang, locale) {
-    const language = getLanguage(targetLang);
+  function createLanguagePrompt(targetLang) {
+    const copy = LANGUAGE_PROMPT_COPY[targetLang];
 
-    if (!language || document.getElementById(LANGUAGE_PROMPT_ID)) return null;
+    if (!copy || !isSupportedLanguage(targetLang) || document.getElementById(LANGUAGE_PROMPT_ID)) return null;
 
     const prompt = document.createElement('div');
     const backdrop = document.createElement('div');
@@ -761,6 +820,7 @@
 
     prompt.id = LANGUAGE_PROMPT_ID;
     prompt.className = 'plfjy-i18n-language-prompt';
+    prompt.lang = targetLang || PAGE_LANGUAGE;
     prompt.setAttribute('translate', 'no');
     prompt.classList.add('notranslate', 'plfjy-i18n-no-translate');
 
@@ -775,25 +835,25 @@
 
     title.id = 'plfjy-i18n-language-prompt-title';
     title.className = 'plfjy-i18n-language-prompt-title';
-    title.textContent = 'Your primary language is ' + locale + ', do you want to switch to it?';
+    title.textContent = copy.title;
 
     subtitle.className = 'plfjy-i18n-language-prompt-subtitle';
-    subtitle.textContent = '你的首选语言是 ' + locale + '，是否切换到该语言？';
+    subtitle.textContent = copy.subtitle;
 
     rememberLabel.className = 'plfjy-i18n-language-prompt-remember';
     rememberInput.type = 'checkbox';
-    rememberText.textContent = 'Remember my choice / 记住我的选择';
+    rememberText.textContent = copy.remember;
 
     confirmButton.type = 'button';
     confirmButton.className = 'plfjy-i18n-language-prompt-confirm';
-    confirmButton.textContent = 'Switch to ' + language.label + ' / 切换到 ' + language.label;
+    confirmButton.textContent = copy.confirm;
 
     cancelButton.type = 'button';
     cancelButton.className = 'plfjy-i18n-language-prompt-cancel';
-    cancelButton.textContent = 'Cancel / 取消';
+    cancelButton.textContent = copy.cancel;
 
     provider.className = 'plfjy-i18n-language-prompt-provider';
-    provider.textContent = 'Translation provided by Google / 翻译由 Google 提供';
+    provider.textContent = copy.provider;
 
     function cancel() {
       dismissLanguagePrompt(rememberInput.checked);
@@ -829,11 +889,10 @@
   }
 
   function showLanguagePromptIfNeeded() {
-    if (!shouldShowLanguagePrompt()) return;
+    const targetLang = getPreferredLanguageCode();
+    if (!shouldShowLanguagePrompt(targetLang)) return;
 
-    const locale = getPrimaryLocale();
-    const targetLang = getPreferredLanguageCode(locale);
-    const prompt = createLanguagePrompt(targetLang, locale);
+    const prompt = createLanguagePrompt(targetLang);
 
     if (!prompt) return;
 
