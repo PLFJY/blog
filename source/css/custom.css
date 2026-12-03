@@ -184,7 +184,7 @@ html.dark .home-banner-container .social-contacts:not([data-lg-surface]) {
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34), inset 0 1px 1px rgba(255, 255, 255, 0.32), inset 0 -1px 1px rgba(255, 255, 255, 0.08) !important;
 }
 
-.home-banner-container .social-contacts > :not(.lg-source-clip):not(.lg-shine) {
+.home-banner-container .social-contacts > :not(.lg-source-clip):not(.lg-shine):not(.lg-social-material):not(.lg-shared-glyph) {
     position: relative;
     z-index: 1;
 }
@@ -239,46 +239,28 @@ html.dark .home-banner-container .social-contacts:not([data-lg-surface]) {
     }
 }
 
+/* White + dark halo is the safe foreground if native masking is unavailable.
+ * Theme mode must not decide the foreground of a random-image capsule. */
 .home-banner-container .social-contacts a,
 .home-banner-container .social-contacts i {
-    color: var(--plfjy-light-icon-color) !important;
-    text-shadow: var(--plfjy-light-icon-shadow);
-    transition: color 180ms ease, text-shadow 180ms ease, transform 180ms ease;
+    color: #fff !important;
+    text-shadow: 0 1px 2px rgb(0 0 0 / .90), 0 0 4px rgb(0 0 0 / .65);
+    transition: transform 180ms ease;
 }
 
-.dark .home-banner-container .social-contacts a,
-.dark .home-banner-container .social-contacts i,
-html.dark .home-banner-container .social-contacts a,
-html.dark .home-banner-container .social-contacts i {
-    color: var(--plfjy-dark-icon-color) !important;
-    text-shadow: var(--plfjy-dark-text-shadow);
-}
-
-.home-banner-container .social-contacts img {
-    filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.70)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
-}
-
-.dark .home-banner-container .social-contacts img,
-html.dark .home-banner-container .social-contacts img {
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.16));
+.home-banner-container .social-contacts img:not(.social-contacts-qr) {
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / .85));
 }
 
 .home-banner-container .social-contacts .social-contact-item:hover i,
 .home-banner-container .social-contacts .social-contact-item-qr:hover i {
     transform: translateY(-1px) scale(1.08);
     color: var(--primary-color) !important;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.48), 0 0 10px rgba(202, 139, 255, 0.58), 0 0 18px rgba(255, 255, 255, 0.46);
+    text-shadow: 0 1px 2px rgb(0 0 0 / .72), 0 0 6px rgb(0 0 0 / .45);
 }
 
 .home-banner-container .social-contacts .social-links-divider {
-    background: rgba(40, 42, 48, 0.38) !important;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.50), 0 0 4px rgba(0, 0, 0, 0.18);
-}
-
-.dark .home-banner-container .social-contacts .social-links-divider,
-html.dark .home-banner-container .social-contacts .social-links-divider {
-    background: rgba(255, 255, 255, 0.38) !important;
-    box-shadow: 0 0 6px rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.45);
+    background: rgb(255 255 255 / .42) !important;
 }
 
 .search-pop-overlay.active {

@@ -33,6 +33,9 @@
   const gecko = supports('background-image', '-moz-element(#lg-probe)');
   const blink = !gecko && /(?:Chrome|Chromium|Edg|OPR)\//.test(navigator.userAgent) && !/\b(?:iPhone|iPad|iPod|CriOS|EdgiOS)\b/i.test(navigator.userAgent);
   const canBackdrop = blink && supports('backdrop-filter', 'url(#lg-probe)');
+  // Native compositor reads the painted backdrop; JS only rasterizes icon glyphs.
+  const canIconMask = (canBackdrop || gecko) &&
+    (supports('mask-image', 'linear-gradient(black, black)') || supports('-webkit-mask-image', 'linear-gradient(black, black)'));
   let serial = 0, raf = 0, scanQueued = false, started = false, destroyed = false;
   let defsRoot, defs, mutation, themeObserver, intersection, resize, swupBound;
   let drawCount = 0, mapCount = 0, filterBuilds = 0;
@@ -196,12 +199,13 @@
     if(s.matrix.getAttribute('values')!==value) s.matrix.setAttribute('values',value);
   }
   function setBackdrop(s,value) {
+    const target=s.socialMaterial || s.el;
     if(value) {
-      if(!s.savedBackdrop) s.savedBackdrop=['backdrop-filter','-webkit-backdrop-filter'].map(k=>[k,s.el.style.getPropertyValue(k),s.el.style.getPropertyPriority(k)]);
-      s.el.style.setProperty('backdrop-filter',value,'important');
-      s.el.style.setProperty('-webkit-backdrop-filter',value,'important');
+      if(!s.savedBackdrop) s.savedBackdrop=['backdrop-filter','-webkit-backdrop-filter'].map(k=>[k,target.style.getPropertyValue(k),target.style.getPropertyPriority(k)]);
+      target.style.setProperty('backdrop-filter',value,'important');
+      target.style.setProperty('-webkit-backdrop-filter',value,'important');
     } else if(s.savedBackdrop) {
-      for(const [k,v,p] of s.savedBackdrop) v?s.el.style.setProperty(k,v,p):s.el.style.removeProperty(k);
+      for(const [k,v,p] of s.savedBackdrop) v?target.style.setProperty(k,v,p):target.style.removeProperty(k);
       s.savedBackdrop=null;
     }
   }
@@ -259,6 +263,150 @@
     s.sourceLayer.style.width=`${w+2*pad}px`; s.sourceLayer.style.height=`${h+2*pad}px`;
     return true;
   }
+  // Font Awesome renders the glyph in ::before. Rasterize only that glyph,
+  // not the remote image. A transparent alpha mask leaves the GPU in charge
+  // of adapting the icon to the actual backdrop, including CORS images.
+  const glyphMasks = new Map();
+  function readGlyph(icon) {
+    const st=getComputedStyle(icon,'::before');
+    const content=st.content;
+    if(!content || !/^(['"]).*\1$/s.test(content)) return null;
+    const glyph=content.slice(1,-1).replace(/\\([0-9a-f]{1,6})\s?/gi,(_,hex)=>String.fromCodePoint(parseInt(hex,16))).replace(/\\([\\"'])/g,'$1');
+    if(!glyph || glyph.length>8 || !/Font Awesome/i.test(st.fontFamily)) return null;
+    const font=`${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+    if(document.fonts && !document.fonts.check(font,glyph)) return null;
+    return {glyph,font,size:parseFloat(st.fontSize)};
+  }
+  function glyphMask({glyph,font,size}) {
+    if(!(size>0 && size<96)) return null;
+    const dpr=Math.min(3,Math.max(2,devicePixelRatio||1));
+    const key=[glyph,font,dpr].join('|');
+    if(glyphMasks.has(key)) return glyphMasks.get(key);
+    const c=document.createElement('canvas'), ctx=c.getContext('2d');
+    if(!ctx) return null;
+    ctx.font=font;
+    const m=ctx.measureText(glyph);
+    const l=m.actualBoundingBoxLeft,r=m.actualBoundingBoxRight,a=m.actualBoundingBoxAscent,b=m.actualBoundingBoxDescent;
+    if(![l,r,a,b].every(Number.isFinite) || l+r<1 || a+b<1) return null;
+    const pad=4, w=Math.ceil(l+r+2*pad),h=Math.ceil(a+b+2*pad);
+    c.width=Math.ceil(w*dpr);c.height=Math.ceil(h*dpr);
+    ctx.scale(dpr,dpr);ctx.font=font;ctx.textBaseline='alphabetic';ctx.fillStyle='#000';
+    const x=pad+l,y=pad+a;
+    ctx.fillText(glyph,x,y);
+    const face=c.toDataURL('image/png');
+    // A narrow, soft inverse-color halo, excluding the glyph interior.
+    ctx.clearRect(0,0,w,h);ctx.shadowColor='#000';ctx.shadowBlur=2*dpr;
+    ctx.shadowOffsetY=.65*dpr;
+    ctx.fillText(glyph,x,y);ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    ctx.globalCompositeOperation='destination-out';ctx.fillText(glyph,x,y);
+    const halo=c.toDataURL('image/png');
+    const mask={key,face,halo,w,h};
+    glyphMasks.set(key,mask);if(glyphMasks.size>64)glyphMasks.delete(glyphMasks.keys().next().value);
+    return mask;
+  }
+  // The filter samples the whole capsule once, not each glyph. The sample is
+  // tiled before tone mapping so every visible glyph uses the same tone.
+  function sharedFilter(w,h,inverse) {
+    const f=svg('filter',{id:id(),filterUnits:'userSpaceOnUse',primitiveUnits:'userSpaceOnUse',x:0,y:0,width:w,height:h,'color-interpolation-filters':'sRGB'},defs);
+    const sampleSize=2;
+    svg('feGaussianBlur',{in:'SourceGraphic',stdDeviation:`${w*.25} ${h*.25}`,edgeMode:'duplicate',result:'average'},f);
+    svg('feColorMatrix',{in:'average',type:'matrix',values:'0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0',result:'gray'},f);
+    // Approximate contrast crossover at sRGB .46. Both masks use the same
+    // center-aligned sample; no image download or pixel read is involved.
+    const transfer=svg('feComponentTransfer',{in:'gray',result:'thresholdInput'},f);
+    for(const c of ['R','G','B'])svg(`feFunc${c}`,{type:'linear',slope:1.087,intercept:0},transfer);
+    svg('feColorMatrix',{in:'thresholdInput',type:'saturate',values:0,x:Math.floor(w*.5)-1,y:Math.floor(h*.5)-1,width:sampleSize,height:sampleSize,result:'sample'},f);
+    svg('feTile',{in:'sample',x:0,y:0,width:w,height:h,result:'tiled'},f);
+    // Cover at least one full tile period at every location. This removes
+    // fractional-DPR interpolation seams before the tone decision.
+    svg('feMorphology',{in:'tiled',operator:'dilate',radius:2,result:'shared'},f);
+    const t=svg('feComponentTransfer',{in:'shared'},f);
+    // Filter output is compositor-owned, not a CSS color that can transition.
+    // Smooth the shared contrast crossover instead of snapping at 0.5. This
+    // makes the transition follow scrolling, without pixel readback or a RAF.
+    // Endpoints remain pure black/white; the halo uses the complementary tone.
+    const soft=!reduced.matches;
+    const table=soft?Array.from({length:65},(_,i)=>{
+      const tone=smooth(.42,.58,i/64);
+      return (inverse?tone:1-tone).toFixed(5);
+    }).join(' '):(inverse?'0 1':'1 0');
+    for(const c of ['R','G','B'])svg(`feFunc${c}`,{type:soft?'table':'discrete',tableValues:table},t);
+    svg('feFuncA',{type:'linear',slope:0,intercept:1},t);
+    return f;
+  }
+  function clearSharedIcons(s) {
+    delete s.el.dataset.lgSharedIcons;
+    for(const icon of s.icons||[])delete icon.dataset.lgAdaptiveGlyph;
+    for(const layer of s.sharedLayers||[]) {layer.style.removeProperty('mask-image');layer.style.removeProperty('-webkit-mask-image');}
+    for(const f of s.sharedFilters||[])f.remove();
+    s.sharedFilters=null;s.sharedKey='';s.maskKey='';
+  }
+  function setSharedMask(layer,parts) {
+    if(!parts.length){layer.style.visibility='hidden';return;}
+    layer.style.visibility='visible';
+    const images=parts.map(p=>p.image).join(',');
+    const positions=parts.map(p=>`${p.x.toFixed(3)}px ${p.y.toFixed(3)}px`).join(',');
+    const sizes=parts.map(p=>`${p.w}px ${p.h}px`).join(',');
+    for(const prefix of ['','-webkit-']) {
+      layer.style.setProperty(`${prefix}mask-image`,images);
+      layer.style.setProperty(`${prefix}mask-position`,positions);
+      layer.style.setProperty(`${prefix}mask-size`,sizes);
+    }
+  }
+  function updateSocialIcons(s) {
+    if(!s.sharedLayers) return;
+    const enabled=allowed() && document.documentElement.dataset.lgQuality!=='css' && (canBackdrop || (gecko && s.mode==='gecko' && s.sources.length));
+    const [halo,face]=s.sharedLayers;
+    const w=s.el.clientWidth,h=s.el.clientHeight;
+    if(!enabled||w<2||h<2){clearSharedIcons(s);return;}
+    const icons=[...s.el.querySelectorAll('.social-contact-item > a > i, .social-contact-item-qr > a > i')];
+    const glyphs=icons.map(icon=>{try{const g=readGlyph(icon);return g&&glyphMask(g);}catch{return null;}});
+    // Fail the whole group together: never mix masked glyphs with fixed-white
+    // image icons or a glyph whose font has not finished loading.
+    if(!icons.length || glyphs.some(g=>!g) || s.el.querySelector('a > img:not(.social-contacts-qr)')){clearSharedIcons(s);return;}
+    for(const old of s.icons||[])if(!icons.includes(old))delete old.dataset.lgAdaptiveGlyph;
+    s.icons=icons;
+    const rect=s.el.getBoundingClientRect(),sx=rect.width/s.el.offsetWidth,sy=rect.height/s.el.offsetHeight;
+    if(!(sx>0&&sy>0)){clearSharedIcons(s);return;}
+    const key=[w,h,devicePixelRatio,canBackdrop?'backdrop':'gecko',reduced.matches?'hard':'soft',location.pathname,location.search].join(':');
+    if(key!==s.sharedKey) {
+      for(const f of s.sharedFilters||[])f.remove();
+      s.sharedFilters=[sharedFilter(w,h,true),sharedFilter(w,h,false)];s.sharedKey=key;
+      s.sharedLayers.forEach((layer,i)=>{
+        const value=filterURL(s.sharedFilters[i].id);
+        layer.style.setProperty('filter',canBackdrop?'none':value);
+        layer.style.setProperty('backdrop-filter',canBackdrop?value:'none');
+        layer.style.setProperty('-webkit-backdrop-filter',canBackdrop?value:'none');
+      });
+    }
+    if(!canBackdrop) {
+      // Reference the already-painted banner, reusing the existing registered
+      // Gecko source; no random endpoint is called again. Match capsule coords.
+      const layers=s.sources.slice().reverse().map(({el,ref})=>({b:el.getBoundingClientRect(),ref}));
+      const originX=rect.left+s.el.clientLeft*sx, originY=rect.top+s.el.clientTop*sy;
+      for(const layer of s.sharedLayers) {
+        layer.style.backgroundImage=['linear-gradient(rgb(var(--lg-ink) / var(--lg-tint-current)),rgb(var(--lg-ink) / var(--lg-tint-current)))',...layers.map(({ref})=>`-moz-element(#${CSS.escape(ref)})`)].join(',');
+        layer.style.backgroundSize=['100% 100%',...layers.map(({b})=>`${b.width/sx}px ${b.height/sy}px`)].join(',');
+        layer.style.backgroundPosition=['0 0',...layers.map(({b})=>`${(b.left-originX)/sx}px ${(b.top-originY)/sy}px`)].join(',');
+      }
+    }
+    const faceParts=[],haloParts=[];
+    for(let i=0;i<icons.length;i++){
+      const icon=icons[i],m=glyphs[i];icon.dataset.lgAdaptiveGlyph='true';
+      const item=icon.closest('.social-contact-item,.social-contact-item-qr');
+      if(item && (item===s.hoverItem || item.contains(document.activeElement)))continue;
+      const b=icon.getBoundingClientRect();
+      const x=(b.left+b.width/2-rect.left)/sx-s.el.clientLeft-m.w/2;
+      const y=(b.top+b.height/2-rect.top)/sy-s.el.clientTop-m.h/2;
+      faceParts.push({image:`url("${m.face}")`,x,y,w:m.w,h:m.h});
+      haloParts.push({image:`url("${m.halo}")`,x,y,w:m.w,h:m.h});
+    }
+    const divider=s.el.querySelector('.social-links-divider');
+    if(divider){const b=divider.getBoundingClientRect();faceParts.push({image:'linear-gradient(rgb(0 0 0 / .55),rgb(0 0 0 / .55))',x:(b.left-rect.left)/sx-s.el.clientLeft,y:(b.top-rect.top)/sy-s.el.clientTop,w:b.width/sx,h:b.height/sy});}
+    const maskKey=JSON.stringify([faceParts,haloParts]);
+    if(maskKey!==s.maskKey){setSharedMask(halo,haloParts);setSharedMask(face,faceParts);s.maskKey=maskKey;}
+    s.el.dataset.lgSharedIcons='true';
+  }
   function updateGeometry(s) {
     const el=s.el,rect=el.getBoundingClientRect();
     s.rect=rect;
@@ -272,7 +420,9 @@
     const r=radiusValue(el,w,h);
     try {
       if(canBackdrop) {
-        setMode(s,'backdrop'); buildFilter(s,w,h,r,0,false);
+        setMode(s,'backdrop');
+        const bw=s.socialMaterial?.offsetWidth || w,bh=s.socialMaterial?.offsetHeight || h;
+        buildFilter(s,bw,bh,Math.min(r,Math.min(bw,bh)/2),0,false);
         setBackdrop(s,filterURL(s.filter.id));
       } else if(gecko) {
         const pad=Math.ceil(s.p.bend+12);
@@ -373,10 +523,12 @@
     for(const s of batch) {
       if(!s.el.isConnected) { unbind(s); continue; }
       if(!active(s) || !allowed()) {
-        setMode(s,'css'); s.el.dataset.lgActive='false'; s.geometry=true; s.pointer=null; continue;
+        setMode(s,'css'); clearSharedIcons(s); s.el.dataset.lgActive='false'; s.geometry=true; s.pointer=null; continue;
       }
       s.el.dataset.lgActive='true';
-      if(s.geometry) { s.geometry=false; if(!updateGeometry(s)) continue; }
+      const geometry=s.geometry;
+      if(geometry) { s.geometry=false; if(!updateGeometry(s)) {clearSharedIcons(s);continue;} }
+      if(geometry||s.iconsDirty){s.iconsDirty=false;updateSocialIcons(s);}
       paint(s);
     }
   }
@@ -389,7 +541,27 @@
     el.style.setProperty('--lg-blur',`${p.blur}px`); el.style.setProperty('--lg-tint',p.tint); el.style.setProperty('--lg-dark-tint',p.darkTint);
     const s={el,p,wrap,shine,sourceLayer,sources:[],mode:'css',visible:true,geometry:true,pointer:null,filter:null,key:'',failed:false};
     surfaces.set(el,s);
+    // A parent's backdrop-filter establishes a Backdrop Root. Put the social
+    // glass filter on a sibling below the glyphs, so their backdrop filters
+    // can sample the actual composited glass, not an empty isolated backdrop.
+    if(p.kind==='social' && canIconMask) {
+      s.socialMaterial=document.createElement('div');s.socialMaterial.className='lg-social-material';
+      s.socialMaterial.setAttribute('aria-hidden','true');el.prepend(s.socialMaterial);
+      el.dataset.lgIconBackdrop='true';
+      s.sharedLayers=['halo','face'].map(name=>{const layer=document.createElement('div');layer.className=`lg-shared-glyph lg-shared-${name}`;layer.setAttribute('aria-hidden','true');el.append(layer);return layer;});
+    }
     s.abort=new AbortController(); const opts={passive:true,signal:s.abort.signal};
+    if(s.sharedLayers) {
+      const trackHover=node=>{
+        const item=node instanceof Element?node.closest('.social-contact-item,.social-contact-item-qr'):null;
+        const next=item&&el.contains(item)?item:null;
+        if(next!==s.hoverItem){s.hoverItem=next;s.iconsDirty=true;invalidate(s);}
+      };
+      el.addEventListener('pointerover',e=>{if(e.pointerType!=='touch')trackHover(e.target);},opts);
+      el.addEventListener('pointerout',e=>trackHover(e.relatedTarget),opts);
+      el.addEventListener('pointerleave',()=>trackHover(null),opts);
+      for(const event of ['focusin','focusout'])el.addEventListener(event,()=>{s.iconsDirty=true;invalidate(s);},opts);
+    }
     el.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||coarse.matches||reduced.matches||!active(s))return;s.pointer=[e.clientX,e.clientY];invalidate(s);},opts);
     el.addEventListener('pointerleave',()=>{s.pointer=null;invalidate(s);},opts);
     el.addEventListener('transitionend',e=>{if(e.target===el && ['transform','opacity','visibility'].includes(e.propertyName)) invalidate(s,true);},opts);
@@ -403,6 +575,8 @@
     dirty.delete(s); surfaces.delete(s.el); resize?.unobserve(s.el); intersection?.unobserve(s.el);
     s.abort.abort(); s.activation.disconnect(); setBackdrop(s,null); releaseSources(s); removeFilter(s);
     s.wrap.remove(); s.shine.remove();
+    clearSharedIcons(s);s.socialMaterial?.remove();for(const layer of s.sharedLayers||[])layer.remove();
+    delete s.el.dataset.lgIconBackdrop;
     for(const key of ['lgSurface','lgMode','lgActive']) delete s.el.dataset[key];
     for(const key of ['--lg-blur','--lg-tint','--lg-dark-tint']) s.el.style.removeProperty(key);
   }
@@ -434,6 +608,10 @@
     themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-theme','data-lg-quality']});
     themeObserver.observe(document.body,{attributes:true,attributeFilter:['class','data-theme']});
     on(window,'resize',invalidateAll,{passive:true});
+    if(document.fonts) {
+      document.fonts.ready.then(()=>{if(!destroyed)invalidateAll();});
+      on(document.fonts,'loadingdone',invalidateAll);
+    }
     on(window,'scroll',e=>{for(const s of surfaces.values()) if(active(s) && (gecko || s.pointer) && (!(e.target instanceof Node) || !s.el.contains(e.target))) invalidate(s,true);},{passive:true,capture:true});
     on(document,'load',e=>{if(e.target instanceof HTMLImageElement && e.target.closest('.home-banner-background')) invalidateAll();},{capture:true});
     on(document,'visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;}else invalidateAll();});
@@ -447,8 +625,8 @@
   }
   window.PLFLiquidGlass=Object.freeze({
     refresh:queueScan,
-    stats:()=>({backend:canBackdrop?'backdrop':gecko?'gecko':'css',surfaces:[...surfaces.values()].map(s=>({kind:s.p.kind,mode:s.mode,active:active(s)})),pendingFrame:!!raf,updates:drawCount,mapBuilds:mapCount,filterBuilds,cachedMaps:maps.size}),
-    destroy:()=>{destroyed=true;globalAbort.abort();swupBound?.hooks?.off?.('page:view',queueScan);if(raf)cancelAnimationFrame(raf);raf=0;mutation?.disconnect();themeObserver?.disconnect();resize?.disconnect();intersection?.disconnect();for(const s of [...surfaces.values()])unbind(s);maps.clear();defsRoot?.remove();dirty.clear();delete window.PLFLiquidGlass;}
+    stats:()=>({backend:canBackdrop?'backdrop':gecko?'gecko':'css',surfaces:[...surfaces.values()].map(s=>({kind:s.p.kind,mode:s.mode,active:active(s),...(s.p.kind==='social'?{foreground:s.el.dataset.lgSharedIcons?(canBackdrop?'shared-backdrop':'shared-gecko'):'fixed-white'}:{})})),pendingFrame:!!raf,updates:drawCount,mapBuilds:mapCount,filterBuilds,cachedMaps:maps.size}),
+    destroy:()=>{destroyed=true;globalAbort.abort();swupBound?.hooks?.off?.('page:view',queueScan);if(raf)cancelAnimationFrame(raf);raf=0;mutation?.disconnect();themeObserver?.disconnect();resize?.disconnect();intersection?.disconnect();for(const s of [...surfaces.values()])unbind(s);maps.clear();glyphMasks.clear();defsRoot?.remove();dirty.clear();delete window.PLFLiquidGlass;}
   });
   const ready=()=>{
     if(document.readyState==='loading') on(document,'DOMContentLoaded',boot,{once:true});else boot();

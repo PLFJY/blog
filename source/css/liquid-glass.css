@@ -56,7 +56,7 @@ html body [data-lg-surface] > :is(.lg-source-clip,.lg-shine) {
   z-index: 0 !important;
   box-sizing: border-box;
 }
-html body [data-lg-surface] > :not(.lg-source-clip):not(.lg-shine) {
+html body [data-lg-surface] > :not(.lg-source-clip):not(.lg-shine):not(.lg-social-material):not(.lg-shared-glyph) {
   position: relative;
   z-index: 1;
 }
@@ -101,4 +101,67 @@ html body [data-lg-active='false'] > :is(.lg-source-clip,.lg-shine) { display: n
     background: Canvas !important; border-color: CanvasText !important; box-shadow: none !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   }
+}
+
+/* Native adaptive foreground. The material is a sibling, not an ancestor
+ * backdrop root. Only these decorative, pointer-transparent layers change. */
+html body .home-banner-container .social-contacts[data-lg-surface][data-lg-icon-backdrop],
+html:is(.dark,[data-theme="dark"]) body .home-banner-container .social-contacts[data-lg-surface][data-lg-icon-backdrop],
+html body:is(.dark,.dark-mode) .home-banner-container .social-contacts[data-lg-surface][data-lg-icon-backdrop] {
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html body .social-contacts[data-lg-icon-backdrop] > .lg-social-material {
+  position: absolute !important;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0 !important;
+  background: rgb(var(--lg-ink) / var(--lg-tint-current));
+  -webkit-backdrop-filter: blur(var(--lg-blur, 5px)) saturate(1.18);
+  backdrop-filter: blur(var(--lg-blur, 5px)) saturate(1.18);
+}
+/* Two capsule-sized masks, rather than one backdrop filter per icon. */
+html body .social-contacts[data-lg-shared-icons] i[data-lg-adaptive-glyph] {
+  position: relative;
+  color: transparent !important;
+  text-shadow: none !important;
+}
+html body .social-contacts > .lg-shared-glyph {
+  display: none !important;
+  position: absolute !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+  background-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+html body .social-contacts[data-lg-shared-icons][data-lg-active='true'] > .lg-shared-glyph { display: block !important; }
+/* Real hit targets and QR popups stay above decorative masks. */
+html body .social-contacts[data-lg-icon-backdrop] > :not(.lg-source-clip):not(.lg-shine):not(.lg-social-material):not(.lg-shared-glyph) { z-index: 2; }
+html body .social-contacts[data-lg-shared-icons] .social-links-divider {
+  background: transparent !important;
+  box-shadow: none;
+}
+html body .social-contacts[data-lg-shared-icons] :is(.social-contact-item,.social-contact-item-qr):is(:hover,:focus-within) i[data-lg-adaptive-glyph] {
+  color: var(--primary-color) !important;
+  text-shadow: 0 1px 2px rgb(0 0 0 / .72), 0 0 6px rgb(0 0 0 / .45) !important;
+}
+@media (forced-colors: active) {
+  html body .home-banner-container .social-contacts[data-lg-surface][data-lg-icon-backdrop],
+  html:is(.dark,[data-theme="dark"]) body .home-banner-container .social-contacts[data-lg-surface][data-lg-icon-backdrop],
+  html body:is(.dark,.dark-mode) .home-banner-container .social-contacts[data-lg-surface][data-lg-icon-backdrop] { background: Canvas !important; }
+  html body .social-contacts[data-lg-icon-backdrop] i[data-lg-adaptive-glyph],
+  html body .social-contacts i { color: CanvasText !important; text-shadow: none !important; }
+  html body .social-contacts[data-lg-icon-backdrop] .social-links-divider {
+    background: CanvasText !important; opacity: .55;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  html body .social-contacts > .lg-shared-glyph,
+  html body .social-contacts > .lg-social-material { display: none !important; }
 }
