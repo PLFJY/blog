@@ -1,0 +1,104 @@
+/* Liquid Glass v3. Only affects the four opt-in surfaces. Keep theme layout intact. */
+html body .home-banner-container .social-contacts[data-lg-surface],
+html body .search-pop-overlay .search-popup[data-lg-surface],
+html body .plfjy-i18n-attribution[data-lg-surface],
+html body .plfjy-i18n-language-prompt-card[data-lg-surface] {
+  background: rgb(255 255 255 / var(--lg-tint-current)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 14px)) saturate(1.18) !important;
+  backdrop-filter: blur(var(--lg-blur, 14px)) saturate(1.18) !important;
+  border-color: rgb(255 255 255 / .24) !important;
+  box-shadow: 0 8px 26px rgb(0 0 0 / .19), inset 0 0 1px rgb(255 255 255 / .35) !important;
+  isolation: isolate;
+}
+html:is(.dark,[data-theme='dark']) body [data-lg-surface],
+html body:is(.dark,.dark-mode) [data-lg-surface] {
+  --lg-tint-current: var(--lg-dark-tint, .32);
+  --lg-ink: 24 24 32;
+}
+[data-lg-surface] { --lg-ink: 255 255 255; --lg-tint-current: var(--lg-tint, .24); }
+/* Use separate explicit selectors for dark colors, because old CSS uses !important. */
+html:is(.dark,[data-theme='dark']) body .home-banner-container .social-contacts[data-lg-surface],
+html:is(.dark,[data-theme='dark']) body .search-pop-overlay .search-popup[data-lg-surface],
+html:is(.dark,[data-theme='dark']) body .plfjy-i18n-attribution[data-lg-surface],
+html:is(.dark,[data-theme='dark']) body .plfjy-i18n-language-prompt-card[data-lg-surface],
+html body:is(.dark,.dark-mode) .home-banner-container .social-contacts[data-lg-surface],
+html body:is(.dark,.dark-mode) .search-pop-overlay .search-popup[data-lg-surface],
+html body:is(.dark,.dark-mode) .plfjy-i18n-attribution[data-lg-surface],
+html body:is(.dark,.dark-mode) .plfjy-i18n-language-prompt-card[data-lg-surface] {
+  background: rgb(24 24 32 / var(--lg-tint-current)) !important;
+  border-color: rgb(255 255 255 / .20) !important;
+  box-shadow: 0 8px 30px rgb(0 0 0 / .32), inset 0 0 1px rgb(255 255 255 / .24) !important;
+}
+/* The existing prompt uses white foreground text in both modes. */
+html body .plfjy-i18n-language-prompt-card[data-lg-surface] {
+  background: rgb(18 20 30 / max(.44, var(--lg-tint-current))) !important;
+}
+/* Preserve the theme's QR overflow. Clip only the optical layers. */
+html body .home-banner-container .social-contacts[data-lg-surface] { overflow: visible !important; }
+/* Remove duplicate nested blur only for managed search cards. */
+html body .search-pop-overlay .search-popup[data-lg-surface] .search-header {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* Higher specificity than existing `> *` layout rules. No layout changes to real children. */
+html body [data-lg-surface] > :is(.lg-source-clip,.lg-shine) {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  box-sizing: border-box;
+}
+html body [data-lg-surface] > :not(.lg-source-clip):not(.lg-shine) {
+  position: relative;
+  z-index: 1;
+}
+html body [data-lg-surface] > .lg-source-clip { display: none !important; }
+html body [data-lg-mode='gecko'][data-lg-active='true'] > .lg-source-clip { display: block !important; }
+.lg-source {
+  position: absolute;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-color: transparent;
+  opacity: .86;
+}
+[data-lg-surface='search'] .lg-source, [data-lg-surface='prompt'] .lg-source { opacity: .60; }
+/* Directional rim: SVG paths computed from surface normals. No moving spot,
+ * conic gradient, or pointer-dependent fill anywhere on the glass face. */
+html body [data-lg-surface] > .lg-shine {
+  background: none;
+  box-shadow: inset 0 0 4px rgb(255 255 255 / .12), inset 0 -2px 5px rgb(0 0 0 / .12);
+}
+html body [data-lg-surface] > .lg-shine > svg {
+  display: block;
+  width: 100%; height: 100%;
+  filter: none !important;
+  overflow: hidden;
+}
+html body [data-lg-surface] > .lg-shine > svg rect,
+html body [data-lg-surface] > .lg-shine > svg path { fill: none !important; }
+.lg-source { contain: paint; overflow: hidden; }
+html body [data-lg-active='false'] > :is(.lg-source-clip,.lg-shine) { display: none !important; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html body .home-banner-container .social-contacts[data-lg-surface],
+  html body .search-pop-overlay .search-popup[data-lg-surface],
+  html body .plfjy-i18n-attribution[data-lg-surface] { background: rgb(var(--lg-ink) / .85) !important; }
+  html body .plfjy-i18n-language-prompt-card[data-lg-surface] { background: rgb(18 20 30 / .88) !important; }
+}
+@media (forced-colors: active) {
+  html body [data-lg-surface] > :is(.lg-source-clip,.lg-shine) { display: none !important; }
+  html body .home-banner-container .social-contacts[data-lg-surface],
+  html body .search-pop-overlay .search-popup[data-lg-surface],
+  html body .plfjy-i18n-attribution[data-lg-surface],
+  html body .plfjy-i18n-language-prompt-card[data-lg-surface] {
+    background: Canvas !important; border-color: CanvasText !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+}
