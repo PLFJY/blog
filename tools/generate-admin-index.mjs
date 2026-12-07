@@ -99,9 +99,17 @@ async function getGitFileDate(repoPath) {
 }
 
 function normalizeStringArray(value) {
-  if (Array.isArray(value)) return value.map(String)
-  if (typeof value === 'string') return [value]
-  return []
+  const values = []
+  const visit = (item) => {
+    if (Array.isArray(item)) {
+      item.forEach(visit)
+    } else if (typeof item === 'string' || typeof item === 'number') {
+      const normalized = String(item).trim()
+      if (normalized) values.push(normalized)
+    }
+  }
+  visit(value)
+  return [...new Set(values)]
 }
 
 function normalizePublished(value) {
@@ -375,6 +383,8 @@ const index = {
   assetIndexMode,
   assetIndexBasePath,
   ...await buildSiteAndCustomizeSummary(),
+  tags: [...new Set(posts.flatMap((post) => post.tags))].sort((a, b) => a.localeCompare(b)),
+  categories: [...new Set(posts.flatMap((post) => post.categories))].sort((a, b) => a.localeCompare(b)),
   posts,
   tree,
 }
