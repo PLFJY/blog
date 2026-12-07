@@ -1,22 +1,35 @@
 ---
-title: Thunderbird 使用 Graph 通道登录 Outlook 个人邮箱
+title: 解决 Thunderbird 无法发送 Outlook.com 邮件的问题（SMTP AUTH Disabled / Microsoft Graph）
 date: 2026-09-10T12:40:37.911Z
 tags:
  - thunderbird
  - outlook
  - microsoft
+ - Outlook.com
+ - Hotmail
+ - Microsoft Graph
+ - SMTP
+ - OAuth2
+updated: 2026-12-07 13:34:51 +08:00
 ---
+由于这个问题是全球用户都会遇到的情况，所以为了英语读者和搜索引擎，我额外提供了这样一份英语的摘要，希望能帮助到你：
 
-众所周知，Thunderbird 中登录 outlook 邮箱会让你选择 IMAP 或者 POP3，但是这两种方法都是会有同一个结果，尤其是新的 outlook 邮箱，它的 SMTP 默认是封死的，而且根本没法用，会报错 “Thunderbird Login to server smtp-mail.outlook.com with username @outlook.com failed.”
+> English Summary
+If your personal Outlook.com or Hotmail account can receive emails via IMAP but cannot send emails through Thunderbird due to the following SMTP OAuth2 authentication error:
+>
+> 535 5.7.139 Authentication unsuccessful, SmtpClientAuthentication is disabled for the Mailbox
+>
+> This guide provides a working workaround using Thunderbird’s native Microsoft Graph backend instead of IMAP/SMTP. By manually configuring the OAuth2 scopes, personal Microsoft accounts can send, receive, and synchronize emails directly through Microsoft Graph.
+
+众所周知，Thunderbird 中登录 outlook 邮箱会让你选择 IMAP 或者 POP3，但是这两种方法都是会有同一个结果，尤其是新的 outlook 邮箱，它的 SMTP 默认是封死的，而且根本没法用，会在发送邮件的时候报错 “Thunderbird Login to server smtp-mail.outlook.com with username @outlook.com failed.”
 
 于是在我和 GPT 进行了激烈的讨论之后发现了一些端倪，微软基本上在个人用户的邮箱侧封死了 SMTP 发件的认证端口。转而推它自家的 Exchange 和 Graph API，那么今天我带来的是怎么正确利用 Graph API 在 Thunderbird 登录 outlook 邮箱。
 
-首先需要保证 Thunderbird 版本在 1.5.3 以上
+首先需要保证 Thunderbird 版本在 155 以上（其实 154 就已经支持了）
 
-然后，在 Thunderbird 的登录界面填好名字和邮箱账号之后点击 Manual Configuration 手动配置，千万不要直接点击 Continue
+然后，在 Thunderbird 的登录界面填好名字和邮箱账号之后点击 Manual Configuration 手动配置，**千万不要直接点击 Continue**
 
 ![Thunderbird Login 1](thunderbird-outlook/Thunderbird_login1.webp)
-
 接下来选择 Microsoft，不要选 IMAP 和 POP3，然后点击下一步
 
 ![Pick Email Account Type](thunderbird-outlook/pick_email_account_type.webp)
