@@ -89,3 +89,15 @@ Redirect URL 留空默认
 进一步测试发现，Thunderbird 155 内置的 Graph backend 实际上已经可以正常连接个人 Outlook.com，真正的阻塞点在于其默认 Graph OAuth scopes 额外请求了 `MailboxFolder.ReadWrite`。Personal MSA 不授予这一权限，导致账户验证失败。通过手动配置 Graph，并将 scope 调整为 `User.Read + Mail.ReadWrite + Mail.Send + offline_access` 后，收信、同步和发信均可正常工作。
 
 这说明当前状态更准确地说是：Thunderbird 已经具备 Personal Outlook.com 所需的大部分 Graph 能力，只是官方配置和支持范围仍以 Microsoft 365 为主。因此这更像是一个账户类型适配和默认配置问题，而不是底层协议或 API 能力缺失。
+
+## 参考资料
+> - [Microsoft Graph permissions reference — Microsoft Learn](https://learn.microsoft.com/en-us/graph/permissions-reference)
+> - [Scopes and permissions in the Microsoft identity platform — Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity-platform/scopes-oidc)
+> - [Outlook mail API overview — Microsoft Learn](https://learn.microsoft.com/en-us/graph/api/resources/mail-api-overview)
+> - [user: sendMail — Microsoft Graph](https://learn.microsoft.com/en-us/graph/api/user-sendmail)
+> - [Thunderbird: Microsoft Graph API — MozillaWiki](https://wiki.mozilla.org/Thunderbird:Microsoft_Graph_API)
+> - [OAuth2Providers.sys.mjs — Thunderbird Source Code](https://github.com/mozilla/releases-comm-central/blob/master/mailnews/base/src/OAuth2Providers.sys.mjs)
+> - [Thunderbird Desktop New Protocol Support: Microsoft Graph API — Thunderbird Blog](https://blog.thunderbird.net/2026/09/thunderbird-desktop-new-protocol-support-microsoft-graph-api/)
+> - [Bug 2084886 — Allow personal Outlook.com accounts to use the existing Microsoft Graph backend through an optional setting — Mozilla Bugzilla](https://bugzilla.mozilla.org/show_bug.cgi?id=2084886)
+
+
