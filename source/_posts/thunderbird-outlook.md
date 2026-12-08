@@ -21,9 +21,13 @@ If your personal Outlook.com or Hotmail account can receive emails via IMAP but 
 >
 > This guide provides a working workaround using Thunderbird’s native Microsoft Graph backend instead of IMAP/SMTP. By manually configuring the OAuth2 scopes, personal Microsoft accounts can send, receive, and synchronize emails directly through Microsoft Graph.
 
+## 问题
+
 众所周知，Thunderbird 中登录 outlook 邮箱会让你选择 IMAP 或者 POP3，但是这两种方法都是会有同一个结果，尤其是新的 outlook 邮箱，它的 SMTP 默认是封死的，而且根本没法用，会在发送邮件的时候报错 “Thunderbird Login to server smtp-mail.outlook.com with username @outlook.com failed.”
 
 于是在我和 GPT 进行了激烈的讨论之后发现了一些端倪，微软基本上在个人用户的邮箱侧封死了 SMTP 发件的认证端口。转而推它自家的 Exchange 和 Graph API，那么今天我带来的是怎么正确利用 Graph API 在 Thunderbird 登录 outlook 邮箱。
+
+## 解决方案
 
 首先需要保证 Thunderbird 版本在 155 以上（其实 154 就已经支持了）
 
@@ -82,7 +86,7 @@ Redirect URL 留空默认
 
 ![clipboard-20260910-210831.webp](thunderbird-outlook/local_folders.webp)
 
----
+## 技术分析
 
 从技术层面看，这次问题的本质是 Microsoft 对部分个人邮箱关闭了 SMTP AUTH，而 Thunderbird 155 又尚未为 Personal Microsoft Account 提供完整的 Graph 自动配置。传统 SMTP 路径会直接被服务器返回 `SmtpClientAuthentication is disabled for the Mailbox`，但 Microsoft Graph 本身仍支持个人 MSA 的 `Mail.ReadWrite` 与 `Mail.Send`。
 
