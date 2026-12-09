@@ -5,7 +5,7 @@ tags: [Todoist, 小工具, microsoft]
 ---
 ## 前言
 
-前段时间微软宣布了一个十分令人难绷的消息，Microsoft To Do 将于 2027 年 6 月 30 日退役，企业和学校用户将转向 Microsoft Planner，至于我们这些使用个人 Microsoft Account 的用户嘛……Planner 压根就不支持个人账号。
+前段时间微软宣布了一个十分悲伤的消息，Microsoft To Do 将于 2027 年 6 月 30 日退役，企业和学校用户将转向 Microsoft Planner，至于我们这些使用个人 Microsoft Account 的用户嘛……Planner 压根就不支持个人账号，个人用户直接 Free 了
 
 [微软官方公告](https://support.microsoft.com/en-us/planner/to-do-to-planner)
 
