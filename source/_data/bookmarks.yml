@@ -1,5 +1,5 @@
 - category: Essential Components of This Site
-  icon: fa-star # 分类的图标，使用 FontAwesome 图标
+  icon: fa-star
   items:
     - name: CloudFlare
       link: https://www.cloudflare.com/
@@ -7,7 +7,7 @@
       image: https://www.cloudflare-cn.com/favicon.ico
     - name: Github
       link: https://github.com/
-      description: "免费提供了本站的代码托管和静态内容自动构建，同时托管了PLFJYの大量代码"
+      description: 免费提供了本站的代码托管和静态内容自动构建，同时托管了PLFJYの大量代码
       image: https://github.githubassets.com/favicons/favicon.svg
     - name: Hexo
       link: https://hexo.io/zh-cn/
@@ -21,27 +21,25 @@
       link: https://github.com/yiyungent/hexo-asset-img
       description: 帮助我正常使用和预览博客图片的插件
       image: https://static-production.npmjs.com/f1786e9b7cba9753ca7b9c40e8b98f67.png
-#    - name: live2d-widget
-#      link: https://github.com/stevenjoezhang/live2d-widget
-#      description: 左下角的不一定看得见的看板娘
-#      image: https://github.githubassets.com/favicons/favicon.svg
     - name: 栗次元API
       link: https://t.alcy.cc/
       description: 本站所有的随机图片来源
       image: https://tc.alcy.cc/favicon.ico
-
+    - name: hexo-blog-admin
+      link: https://github.com/PLFJY/hexo-blog-admin
+      description: 博客的后台管理面板，现在 PLFJY 的博客文章都是在这里写的
+      image: https://github.githubassets.com/favicons/favicon.svg
 - category: Frameworks
-  icon: fa-folder # 分类的图标，使用 FontAwesome 图标
+  icon: fa-folder
   items:
     - name: .Net
-      link: https://dotnet.microsoft.com/ # 从 url 改为 link
+      link: https://dotnet.microsoft.com/
       description: 一个安全、可靠且高性能的应用程序平台
-      image: https://dotnet.microsoft.com/blob-assets/images/dotnet-icons/square.png # 从 icon 改为 image，用于显示网站图标
+      image: https://dotnet.microsoft.com/blob-assets/images/dotnet-icons/square.png
     - name: Avalonia
       link: https://avaloniaui.net/
       description: 免费开源的跨平台UI框架
       image: https://framerusercontent.com/images/ZdwwfU7VZvXEsyJiWGIdNEl3ZE.png
-
 - category: Tools
   icon: fa-tools
   items:
