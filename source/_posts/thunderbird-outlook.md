@@ -95,6 +95,7 @@ Redirect URL 留空默认
 这说明当前状态更准确地说是：Thunderbird 已经具备 Personal Outlook.com 所需的大部分 Graph 能力，只是官方配置和支持范围仍以 Microsoft 365 为主。因此这更像是一个账户类型适配和默认配置问题，而不是底层协议或 API 能力缺失。
 
 ## 参考资料
+
 > - [Microsoft Graph permissions reference — Microsoft Learn](https://learn.microsoft.com/en-us/graph/permissions-reference)
 > - [Scopes and permissions in the Microsoft identity platform — Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity-platform/scopes-oidc)
 > - [Outlook mail API overview — Microsoft Learn](https://learn.microsoft.com/en-us/graph/api/resources/mail-api-overview)
