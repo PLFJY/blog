@@ -47,16 +47,18 @@ cd adobe-packager-windows
 
 在项目目录下执行以下命令安装依赖：
 
-```pwsh
-python -m pip install requests tqdm pefile
 ```
+python -m pip install requests tqdm pefile pillow
+```
+
+其中 Pillow 是后面处理安装器图标时需要用到的库。
 
 整个项目中，我们主要需要关注两个 Python 脚本：
 
-| 文件 | 用途 |
-| --- | --- |
-| `ccdl-win.py` | 获取 Adobe 产品目录、下载软件及其依赖、生成安装配置 |
-| `build_installer.py` | 下载并构建 Adobe 安装引擎所需的组件 |
+| 文件                 | 用途                                                |
+| -------------------- | --------------------------------------------------- |
+| `ccdl-win.py`        | 获取 Adobe 产品目录、下载软件及其依赖、生成安装配置 |
+| `build_installer.py` | 下载并构建 Adobe 安装引擎所需的组件                 |
 
 前者负责获取软件本体，后者负责准备能够安装这些软件的安装器。
 
@@ -64,17 +66,17 @@ python -m pip install requests tqdm pefile
 
 首先，我们可以直接运行：
 
-```pwsh
-python ccdl-win.py
+```
+python ccdl-win.py -i
 ```
 
-脚本会通过交互式命令行询问你要下载的软件、版本、语言以及保存位置等信息。
+脚本会通过交互式命令行询问你要下载的软件、版本、语言等信息。其中 `-i` 用于同时下载软件的产品图标，后面制作安装包的时候会用到。
 
 当然，每次都手动输入这些信息还是比较麻烦的，所以这个脚本也提供了相应的命令行参数。
 
 这里是命令行参数及其使用方法：
 
-```shell
+```
 Arguments:
 
 "-l", "--installLanguage"
@@ -118,7 +120,7 @@ Arguments:
 
 也可以通过以下命令查看脚本本身提供的帮助：
 
-```pwsh
+```
 python ccdl-win.py -h
 ```
 
@@ -136,7 +138,7 @@ Adobe 目前仍然通过不同版本的产品目录 API 提供不同范围的软
 
 所以，如果你是为了下载旧版本或者长期归档软件，建议优先尝试：
 
-```pwsh
+```
 -u 4
 ```
 
@@ -148,22 +150,22 @@ Adobe 使用 SAP Code 来标识各个产品，而不是直接使用我们平时�
 
 下面是一些常用软件对应的代号：
 
-| 软件 | SAP Code |
-| --- | --- |
-| Photoshop | `PHSP` |
-| Premiere Pro | `PPRO` |
-| Media Encoder | `AME` |
-| Illustrator | `ILST` |
-| After Effects | `AEFT` |
-| Audition | `AUDT` |
-| InDesign | `IDSN` |
-| Lightroom Classic | `LTRM` |
-| Acrobat | `APRO` |
+| 软件              | SAP Code |
+| ----------------- | -------- |
+| Photoshop         | `PHSP`   |
+| Premiere Pro      | `PPRO`   |
+| Media Encoder     | `AME`    |
+| Illustrator       | `ILST`   |
+| After Effects     | `AEFT`   |
+| Audition          | `AUDT`   |
+| InDesign          | `IDSN`   |
+| Lightroom Classic | `LTRM`   |
+| Acrobat           | `APRO`   |
 
 例如，我想下载 Windows x64 版本的 Photoshop，那么就可以执行：
 
-```pwsh
-python ccdl-win.py -u 4 -p win64 -s PHSP
+```
+python ccdl-win.py -u 4 -p win64 -s PHSP -i
 ```
 
 随后脚本会列出 Photoshop 的可用版本，并让我们自行选择。
@@ -174,18 +176,18 @@ Adobe 软件的年份名称和实际版本号并不完全对应，例如 Photosh
 
 下面是部分常用软件的版本对应关系：
 
-| 软件 | 2024 版 | 2025 版 | 2026 版 |
-| --- | --- | --- | --- |
-| Photoshop | 25.x | 26.x | 27.x |
-| Premiere Pro | 24.x | 25.x | 26.x |
-| Media Encoder | 24.x | 25.x | 26.x |
-| Illustrator | 28.x | 29.x | 30.x |
-| After Effects | 24.x | 25.x | 26.x |
-| Audition | 24.x | 25.x | 26.x |
+| 软件          | 2024 版 | 2025 版 | 2026 版 |
+| ------------- | ------- | ------- | ------- |
+| Photoshop     | 25.x    | 26.x    | 27.x    |
+| Premiere Pro  | 24.x    | 25.x    | 26.x    |
+| Media Encoder | 24.x    | 25.x    | 26.x    |
+| Illustrator   | 28.x    | 29.x    | 30.x    |
+| After Effects | 24.x    | 25.x    | 26.x    |
+| Audition      | 24.x    | 25.x    | 26.x    |
 
 在下载的时候，脚本可能会显示包含 Build Number 的完整版本号，例如：
 
-```text
+```
 Photoshop for win64 - 25.12.3.1067
 Photoshop for win64 - 25.12.4.1089
 Photoshop for win64 - 26.0.0.26
@@ -195,8 +197,8 @@ Photoshop for win64 - 26.0.0.26
 
 如果已经知道需要下载的版本，则可以使用 `-v` 跳过版本选择：
 
-```pwsh
-python ccdl-win.py -u 4 -p win64 -s PHSP -v 25.12.4.1089
+```
+python ccdl-win.py -u 4 -p win64 -s PHSP -v 25.12.4.1089 -i
 ```
 
 #### 关于语言
@@ -205,29 +207,29 @@ python ccdl-win.py -u 4 -p win64 -s PHSP -v 25.12.4.1089
 
 例如：
 
-```pwsh
+```
 -l all
 ```
 
 如果只需要简体中文和美式英语，也可以这样写：
 
-```pwsh
+```
 -l en_US,zh_CN
 ```
 
 常用语言代号如下：
 
-| 语言 | 代号 |
-| --- | --- |
-| 全部语言 | `all` |
+| 语言     | 代号    |
+| -------- | ------- |
+| 全部语言 | `all`   |
 | 简体中文 | `zh_CN` |
 | 繁体中文 | `zh_TW` |
 | 美式英语 | `en_US` |
 | 英式英语 | `en_GB` |
-| 日语 | `ja_JP` |
-| 韩语 | `ko_KR` |
-| 法语 | `fr_FR` |
-| 德语 | `de_DE` |
+| 日语     | `ja_JP` |
+| 韩语     | `ko_KR` |
+| 法语     | `fr_FR` |
+| 德语     | `de_DE` |
 
 这里建议大家直接使用 `all`，毕竟我们制作的是需要长期保存的安装包，也没必要在安装的时候把语言固定死。
 
@@ -241,25 +243,31 @@ python ccdl-win.py -u 4 -p win64 -s PHSP -v 25.12.4.1089
 
 假设我要下载 Photoshop 2024 的最后一个补丁版本，支持全部语言，平台为 Windows x64，并将其保存在 `E:\Adobe\2024\PHSP` 下，那么完整命令就是：
 
-```pwsh
+```
 python ccdl-win.py -u 4 -l all -p win64 `
     -s PHSP -v 25.12.4.1089 `
-    -d "E:\Adobe\2024\PHSP" -x -n
+    -d "E:\Adobe\2024\PHSP" -x -n -i
 ```
+
+这里记得带上 `-i`，把产品图标也一起下载下来。
 
 稍等片刻，脚本就会开始下载软件本体及其所需的依赖组件。
 
 下载完成之后，我们会得到类似这样的目录：
 
-```text
+```
 PHSP/
 └── products/
-    ├── PHSP/
+    ├── PHSP_25.12.4.1089/
     │   ├── Application.json
     │   └── ...
-    ├── ACR/
-    ├── CCXP/
-    ├── COSY/
+    ├── ACR_.../
+    ├── CCXP_.../
+    ├── COSY_.../
+    ├── icons/
+    │   ├── phsp48x48.png
+    │   ├── phsp192x192.png
+    │   └── ...
     ├── ...
     └── PHSP-Driver.xml
 ```
@@ -270,6 +278,7 @@ PHSP/
 - `ACR` 是 Adobe Camera Raw。
 - `CCXP` 是 CCXProcess 相关组件。
 - `COSY` 是 CoreSync 相关组件。
+- `icons` 是通过 `-i` 参数下载的产品图标。
 - `Application.json` 描述软件的安装资源及其配置信息。
 - `PHSP-Driver.xml` 则是提供给 Adobe 安装引擎的产品安装配置。
 
@@ -281,7 +290,7 @@ PHSP/
 
 回到刚刚下载的 GitHub 项目的根目录，我们会发现里面有这么几个压缩包：
 
-```text
+```
 Set-up_v4.7.0.400.zip
 Set-up_v5.2.0.436.zip
 Set-up_v6.1.0.587.zip
@@ -303,7 +312,7 @@ Set-up_6-5-0-348.rar
 
 此时的项目目录大致如下：
 
-```text
+```
 adobe-packager-windows/
 ├── Set-up.exe
 ├── resources/
@@ -314,15 +323,21 @@ adobe-packager-windows/
 
 由于 `Set-up.exe` 是从第三方 GitHub 仓库获取的可执行文件，建议先检查它的数字签名：
 
-```pwsh
+```
 Get-AuthenticodeSignature .\Set-up.exe
 ```
 
-确认签名有效且签名者为 Adobe 后，再进行下一步。
+顺便检查一下文件版本，别解压错了：
+
+```
+(Get-Item .\Set-up.exe).VersionInfo.FileVersion
+```
+
+确认签名有效且签名者为 Adobe，文件版本为 `6.5.0.348` 后，再进行下一步。
 
 然后执行：
 
-```pwsh
+```
 python build_installer.py -p win64
 ```
 
@@ -330,13 +345,13 @@ python build_installer.py -p win64
 
 当然，也可以手动指定版本：
 
-```pwsh
+```
 python build_installer.py -v 6.5.0.348 -p win64
 ```
 
 这里顺便附上 `build_installer.py` 的命令行参数：
 
-```shell
+```
 "-v", "--setupVersion"
     指定需要下载的 ACCC 安装组件版本。
     不指定时，自动读取当前目录下 Set-up.exe 的文件版本。
@@ -345,11 +360,9 @@ python build_installer.py -v 6.5.0.348 -p win64
     指定 ACCC 安装组件的平台，默认为 win64。
 ```
 
-如果某些较老的安装引擎版本没有对应的完整压缩包，也可以按照项目 README 的说明，尝试使用 `build_installer_lg.py`。
-
 项目作者还提到，6.x 版本的 Setup 可以配合较新的 ACC 组件使用，例如：
 
-```pwsh
+```
 python build_installer.py -v 6.11.0.478.6
 ```
 
@@ -357,13 +370,23 @@ python build_installer.py -v 6.11.0.478.6
 
 构建完成后，我们会得到以下三个主要部分：
 
-```text
+```
 Set-up.exe
 packages/
 resources/
 ```
 
 分别对应安装程序入口、安装所需的基础组件，以及安装程序相关的资源。
+
+可以通过以下命令检查构建结果：
+
+```
+Test-Path .\Set-up.exe
+Test-Path .\packages\ApplicationInfo.xml
+Test-Path .\resources\AdobePIM.dll
+```
+
+这三个命令都应该返回 `True`。
 
 脚本在下载和解压过程中还会产生一些缓存文件，这些缓存不需要放到最终的安装包中。
 
@@ -373,13 +396,13 @@ resources/
 
 假设之前下载的 Photoshop 2024 位于：
 
-```text
+```
 E:\Adobe\2024\PHSP\
 ```
 
 将刚刚构建出来的：
 
-```text
+```
 Set-up.exe
 packages/
 resources/
@@ -393,11 +416,12 @@ resources/
 
 最后的目录结构应该是这样的：
 
-```text
+```
 PHSP/
 ├── packages/
 ├── products/
-│   ├── PHSP/
+│   ├── PHSP_25.12.4.1089/
+│   ├── icons/
 │   ├── ...
 │   ├── PHSP-Driver.xml
 │   └── Driver.xml
@@ -405,13 +429,83 @@ PHSP/
 └── Set-up.exe
 ```
 
+不过这里还有一个小问题，由于我们使用的是通用的 Adobe 安装引擎，安装界面默认显示的是 Creative Cloud 的图标，而不是对应软件的图标。
+
+这就是前面下载软件时要加上 `-i` 参数的原因。
+
+Adobe 安装器界面的图标实际上存放在：
+
+```
+resources/content/images/
+├── appIcon.png
+└── appIcon2x.png
+```
+
+其中 `appIcon.png` 是普通分辨率的图标，`appIcon2x.png` 则是高 DPI 环境下使用的图标。
+
+在我使用的安装引擎中，这两张图片的尺寸分别为 88×84 和 176×168。
+
+而我们通过 `-i` 参数下载的产品图标位于 `products/icons/` 下，所以只需要找到对应产品的高分辨率图标，根据安装器原有图片的尺寸进行缩放，再替换这两个文件即可。
+
+当然，也可以直接用代码来完成。下面定义一个简单的 PowerShell 函数，利用 Pillow 处理图片：
+
+```
+function Set-InstallerIcon {
+    param($target, $app)
+
+    @'
+import sys
+from pathlib import Path
+from PIL import Image, ImageOps
+
+root = Path(sys.argv[1])
+app = sys.argv[2].lower()
+
+icons = [
+    Image.open(p).convert("RGBA")
+    for p in (root / "products/icons").glob(f"{app}*.png")
+]
+icon = max(icons, key=lambda im: im.width * im.height)
+
+for name in ("appIcon.png", "appIcon2x.png"):
+    path = root / "resources/content/images" / name
+    with Image.open(path) as original:
+        size = original.size
+    ImageOps.pad(icon, size, Image.Resampling.LANCZOS,
+                 color=(0, 0, 0, 0)).save(path)
+'@ | python - $target $app
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to set installer icon: $app"
+    }
+}
+```
+
+直接将上面的代码粘贴到 PowerShell 中执行即可，这个函数会自动选择分辨率最高的产品图标，然后根据原有图片的尺寸生成两种分辨率的图标，同时保留透明背景和宽高比。
+
+有了这个函数，我们就可以用几条命令完成整个安装包的组装。
+
+在 `adobe-packager-windows` 项目根目录下执行：
+
+```
+$target = "E:\Adobe\2024\PHSP"
+
+Copy-Item .\Set-up.exe, .\packages, .\resources `
+    -Destination $target -Recurse -Force
+
+Copy-Item "$target\products\PHSP-Driver.xml" `
+    "$target\products\Driver.xml" -Force
+
+Set-InstallerIcon $target "PHSP"
+```
+
+最后双击 `Set-up.exe`，便可以启动 Adobe 原有的安装程序。如果之前下载了全部语言资源，安装器便可以根据产品的安装配置提供相应的语言选项。
+
 是不是看着就很熟悉了？
 
 没错，这就是本文开头我们在各种下载站见到的那种安装包结构。
 
-此时双击 `Set-up.exe`，便可以启动 Adobe 原有的安装程序。如果之前下载了全部语言资源，安装器便可以根据产品的安装配置提供相应的语言选项。
-
-那好的，这样就下载好了之后要派出什么注册机不用我多说了吧？自己去网上找找就有了。
+至于软件的授权和激活，这里就不展开了。
 
 ### 批量下载
 
@@ -419,10 +513,10 @@ PHSP/
 
 这个项目本身支持批量下载，例如：
 
-```pwsh
+```
 python ccdl-win.py -u 4 -l all -p win64 `
     -s PHSP,PPRO,AME,ILST,AEFT,AUDT `
-    -d "E:\Adobe\Latest" -x -n
+    -d "E:\Adobe\Latest" -x -n -i
 ```
 
 这里有个需要注意的地方：项目的批量模式会自动选择各个软件的最新版本，并将资源放到同一个 `products` 目录中。
@@ -431,7 +525,7 @@ python ccdl-win.py -u 4 -l all -p win64 `
 
 例如，我想要保存一套 Adobe 2024 全家桶：
 
-```pwsh
+```
 $root = "E:\Adobe\2024"
 
 $apps = [ordered]@{
@@ -450,7 +544,7 @@ foreach ($app in $apps.Keys) {
 
     python ccdl-win.py -u 4 -l all -p win64 `
         -s $app -v $version `
-        -d "$root\$app" -x -n
+        -d "$root\$app" -x -n -i
 
     if ($LASTEXITCODE -ne 0) {
         throw "Download failed: $app $version"
@@ -470,9 +564,11 @@ foreach ($app in $apps.Keys) {
 
 既然都已经用 PowerShell 批量下载了，那自然也可以用 PowerShell 批量组装。
 
+这里直接复用前面定义的 `Set-InstallerIcon` 函数，如果已经关闭了 PowerShell，需要重新执行一下定义函数的那段代码。
+
 在项目根目录下，确保已经完成了安装引擎的构建，然后执行：
 
-```pwsh
+```
 $ErrorActionPreference = "Stop"
 
 $engine = (Get-Location).Path
@@ -503,15 +599,17 @@ foreach ($app in Get-ChildItem $root -Directory) {
 
     Copy-Item $driver "$products\Driver.xml" -Force
 
+    Set-InstallerIcon $target $app.Name
+
     Write-Host "[OK] $($app.Name)" -ForegroundColor Green
 }
 ```
 
-这个脚本会遍历 `E:\Adobe\2024` 下的各个软件目录，寻找相应的 `Driver.xml`，复制安装引擎并生成最终的安装包结构。
+这个脚本会遍历 `E:\Adobe\2024` 下的各个软件目录，寻找相应的产品安装配置，复制安装引擎，并根据软件代号自动替换安装器的图标。
 
 最后我们就会得到：
 
-```text
+```
 Adobe/
 └── 2024/
     ├── PHSP/
@@ -526,9 +624,11 @@ Adobe/
     └── AUDT/
 ```
 
-每个软件目录都是一个独立的安装包。
+每个软件目录都是一个独立的安装包，安装界面也都有各自对应的产品图标。
 
 以后需要安装什么软件，直接把对应的目录拷过去就行了。
+
+建议在正式归档之前先进行一次安装测试，确保安装引擎与所下载的软件版本兼容。
 
 如果想要制作包含多个软件的套件安装包，项目的 `suite_installer` 目录中还提供了 `gen-suite.py`，有兴趣的朋友可以自行研究一下。
 
@@ -540,7 +640,7 @@ Adobe/
 
 在 `ccdl-win.py` 的 `download_file()` 函数中，有这么一行：
 
-```python
+```
 blockSize = 1024  # 1 Kilobyte
 ```
 
@@ -548,7 +648,7 @@ blockSize = 1024  # 1 Kilobyte
 
 我们可以先尝试将其改成：
 
-```python
+```
 blockSize = 256 * 1024  # 256 KiB
 ```
 
@@ -560,13 +660,13 @@ Python 脚本最有价值的部分其实是解析 Adobe 的产品目录、获取
 
 如果只是想获取下载链接，可以找到 `download_file()` 函数中的：
 
-```python
+```
 destDir = os.path.join(dest, filename)
 ```
 
 在其后添加：
 
-```python
+```
 print(f"\nURL: {url}", flush=True)
 print(f"Save to: {destDir}", flush=True)
 ```
@@ -614,5 +714,6 @@ Acrobat 的情况稍微有点特殊。
 - [ckamte/adobe-packager-windows](https://github.com/ckamte/adobe-packager-windows)
 - [Adobe 产品下载脚本源码](https://github.com/ckamte/adobe-packager-windows/blob/main/ccdl-win.py)
 - [Adobe 安装引擎构建脚本源码](https://github.com/ckamte/adobe-packager-windows/blob/main/build_installer.py)
+- [早期 Adobe 离线安装包制作教程](https://gist.github.com/muink/c31ef412164bc6961992)
 - [X1a0He/Adobe-Downloader](https://github.com/X1a0He/Adobe-Downloader)
 - [Adobe 官方企业应用部署文档](https://helpx.adobe.com/business/enterprise/deploy-apps-updates/prepare-for-deployment/app-deployment-overview.html)
