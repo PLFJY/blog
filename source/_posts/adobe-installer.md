@@ -6,7 +6,9 @@ tags: [adobe]
 
   知周所众，大家下载 Adobe 软件的时候都会被 Creative Cloud 给烦死，什么注册账号、下载速度慢、安装进度卡住不动之类的。而直接去网上找那些网盘资源，我们又经常能下载到类似这样的安装包：
 
+<div style="text-align: center">
   <img src="adobe-installer/1797174136994.png" height="300">
+</div>
 
   之前我一直不知道这种安装包到底是怎么来的。我就知道，去各种下载站、博客园什么的地方就能从网盘里捞到。看样子明明是官方的安装器啊，但是我们为啥自己下载就只能从 Creative Cloud 里面走呢？
 
