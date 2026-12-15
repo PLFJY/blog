@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-15T00:01:42.675Z",
+  "sourceCommitSha": "115310560afc7c85b18e24c676a4bcbc4ce2e983",
+  "relativeId": "adobe-installer",
+  "postPath": "source/_posts/adobe-installer.md",
+  "folderPath": "",
+  "postSlug": "adobe-installer",
+  "assetDir": "source/_posts/adobe-installer/",
+  "markdownAssetPrefix": "adobe-installer",
+  "assetCount": 1,
+  "assetTotalSize": 49817,
+  "assets": [
+    {
+      "filename": "1797174136994.png",
+      "repoPath": "source/_posts/adobe-installer/1797174136994.png",
+      "markdownPath": "adobe-installer/1797174136994.png",
+      "size": 49817
+    }
+  ]
+}

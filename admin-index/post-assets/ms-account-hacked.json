@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-15T00:01:42.675Z",
+  "sourceCommitSha": "115310560afc7c85b18e24c676a4bcbc4ce2e983",
+  "relativeId": "ms-account-hacked",
+  "postPath": "source/_posts/ms-account-hacked.md",
+  "folderPath": "",
+  "postSlug": "ms-account-hacked",
+  "assetDir": "source/_posts/ms-account-hacked/",
+  "markdownAssetPrefix": "ms-account-hacked",
+  "assetCount": 1,
+  "assetTotalSize": 247674,
+  "assets": [
+    {
+      "filename": "AccountLocked.png",
+      "repoPath": "source/_posts/ms-account-hacked/AccountLocked.png",
+      "markdownPath": "ms-account-hacked/AccountLocked.png",
+      "size": 247674
+    }
+  ]
+}
