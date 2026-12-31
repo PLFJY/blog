@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-31T13:02:59.924Z",
+  "sourceCommitSha": "972bbc955de1ea6e698930b99d4d1c737cbfd132",
+  "relativeId": "transfer-to-todoist",
+  "postPath": "source/_posts/transfer-to-todoist.md",
+  "folderPath": "",
+  "postSlug": "transfer-to-todoist",
+  "assetDir": "source/_posts/transfer-to-todoist/",
+  "markdownAssetPrefix": "transfer-to-todoist",
+  "assetCount": 2,
+  "assetTotalSize": 597742,
+  "assets": [
+    {
+      "filename": "to-do-to-planner.webp",
+      "repoPath": "source/_posts/transfer-to-todoist/to-do-to-planner.webp",
+      "markdownPath": "transfer-to-todoist/to-do-to-planner.webp",
+      "size": 240346
+    },
+    {
+      "filename": "todoist.png",
+      "repoPath": "source/_posts/transfer-to-todoist/todoist.png",
+      "markdownPath": "transfer-to-todoist/todoist.png",
+      "size": 357396
+    }
+  ]
+}
